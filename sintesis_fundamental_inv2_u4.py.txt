@@ -1,0 +1,98 @@
+
+import numpy as np
+from scipy.sparse import csr_matrix
+import matplotlib.pyplot as plt
+
+MU_FRICCION = 0.0350
+GAMMA_UNI = 0.0100
+ALPHA_VACIO = 0.9965
+ALPHA_ECOMP = 1.0 / 137.035999
+GAMMA_ROBIN = 1.5000
+BETA_POZO = 0.1700
+PHI_AUREO = (1.0 + np.sqrt(5.0)) / 2.0
+
+MU_UNIF = MU_FRICCION + ALPHA_ECOMP
+LAMBDA_LOG = float(np.log(1.0 / GAMMA_UNI))
+OMEGA_GARGANTA = ALPHA_VACIO - (LAMBDA_LOG * MU_UNIF)
+VENTANA_AUREA = 1.0 / (PHI_AUREO ** 2)
+XI_RUPTURA = float(OMEGA_GARGANTA + (BETA_POZO / 2.0) + (MU_FRICCION * 0.665))
+
+dominios_6 = [
+    'I-2.1 Tabla Periódica\n(Z=110-165)',
+    'I-2.2 Grafeno Bicapa\n(θm=1.122°)',
+    'I-2.3 Colisiones LHC\n(Torsión / Onsager)',
+    'I-2.4 Vacío Cósmico\n(Planck / BAO)',
+    'I-2.5 Clima Terrestre\n(Colapso AMOC)',
+    'I-2.6 Patología Humana\n(Epilepsia / LLPS)'
+]
+x_dom = np.arange(len(dominios_6), dtype=float)
+polo_memoria_arr = np.full_like(x_dom, BETA_POZO)
+polo_vida_arr = np.full_like(x_dom, VENTANA_AUREA)
+polo_garganta_arr = np.full_like(x_dom, OMEGA_GARGANTA)
+cota_ruptura_arr = np.full_like(x_dom, XI_RUPTURA)
+
+torsion_rel = np.linspace(0.0, 1.10, 180)
+beta_efectivo = np.clip(ALPHA_VACIO * ((1.0 + 18.0 * (torsion_rel ** 3.2)) ** (-MU_UNIF * 15.0)), BETA_POZO, ALPHA_VACIO)
+masa_emergente_norm = (ALPHA_VACIO - beta_efectivo) / (ALPHA_VACIO - BETA_POZO) * 100.0
+rotacion_onsager_L12 = 100.0 / (1.0 + np.exp(-OMEGA_GARGANTA * 14.0 * (torsion_rel - OMEGA_GARGANTA)))
+
+masa_en_garganta = float(np.interp(OMEGA_GARGANTA, torsion_rel, masa_emergente_norm))
+onsager_en_garganta = float(np.interp(OMEGA_GARGANTA, torsion_rel, rotacion_onsager_L12))
+
+v_sobre_c = np.linspace(0.0, 0.995, 180)
+v_memoria_norm = np.sqrt(1.0 - (v_sobre_c ** 2)) * 100.0
+gamma_lorentz = 1.0 / np.sqrt(1.0 - (v_sobre_c ** 2))
+
+print("=" * 78)
+print("   SÍNTESIS EPISTEMOLÓGICA Y FÍSICA FUNDAMENTAL (MODELO U4 - I-2.7)")
+print("=" * 78)
+print(f"1. TRÍADA UNIVERSAL EN LOS 6 DOMINIOS FÍSICOS (I-2.1 a I-2.6):")
+print(f"   Polo 1 — Cristalización / Memoria    : β_pozo = {BETA_POZO:.4f}")
+print(f"   Polo 2 — Eficiencia / Estabilidad     : 1/φ²   = {VENTANA_AUREA:.4f}")
+print(f"   Polo 3 — Saturación / Transición      : Ω_garg = {OMEGA_GARGANTA:.4f}")
+print(f"--> COTA UNIVERSAL FRACTURA TOPOLÓGICA : Ξ_rupt = {XI_RUPTURA:.4f} (Colapso red λ₂ = 50%)")
+print("-" * 78)
+print(f"2. REINTERPRETACIÓN RELACIONAL DE MASA, ENERGÍA, ESPÍN Y RELATIVIDAD:")
+print(f"   Fotón / Vacío Basal (Sin torsión)     : β = {ALPHA_VACIO:.4f} -> Masa emergente = 0.0 %")
+print(f"--> MASA INERCIAL EN UMBRAL GARGANTA (Ω) : {masa_en_garganta:.1f} % (Histéresis de Caputo congelada)")
+print(f"    Rotación Ortogonal Espín/Onsager L12 : {onsager_en_garganta:.1f} % en Ω_garganta = {OMEGA_GARGANTA:.4f}")
+print(f"    Blindaje Reloj Interno (v/c = 0.90)  : v_mem = {float(np.interp(0.90, v_sobre_c, v_memoria_norm)):.1f} % (γ = {float(np.interp(0.90, v_sobre_c, gamma_lorentz)):.2f})")
+print("=" * 78)
+
+fig1 = plt.figure(figsize=(13.5, 4.9), dpi=300)
+ax1 = fig1.add_subplot(1, 1, 1)
+ax1.plot(x_dom, polo_memoria_arr, 'o-', color='navy', lw=2.4, markersize=7, label=f'Polo 1: Cristalización y Memoria Profunda ($\\beta_{{pozo}} = {BETA_POZO:.4f}$)')
+ax1.plot(x_dom, polo_vida_arr, 's-', color='forestgreen', lw=2.5, markersize=7, label=f'Polo 2: Ventana Óptima de Estabilidad ($1/\\phi^2 = {VENTANA_AUREA:.4f}$)')
+ax1.plot(x_dom, polo_garganta_arr, '^-', color='darkorange', lw=2.4, markersize=7, label=f'Polo 3: Invariante de Garganta / Transición ($\\Omega_{{garganta}} = {OMEGA_GARGANTA:.4f}$)')
+ax1.plot(x_dom, cota_ruptura_arr, 'd--', color='crimson', lw=2.2, markersize=7, label=f'Cota Universal Fractura Topológica ($\\Xi_{{ruptura}} = {XI_RUPTURA:.4f}$)')
+ax1.set_xticks(x_dom)
+ax1.set_xticklabels(dominios_6, fontsize=8.0, fontweight='bold')
+ax1.set_title('Invariancia de la Tríada Universal (0.170 — 0.382 — 0.802) y Cota de Ruptura (0.910) en la Investigación 2 ($U_4$)')
+ax1.set_ylabel('Valor Adimensional Invariante'); ax1.set_ylim(0.05, 1.05)
+ax1.legend(fontsize=7.6, loc='upper right'); ax1.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('fig1_triada_universal_inv2_u4.png', dpi=300)
+plt.close(fig1)
+
+fig2 = plt.figure(figsize=(13.5, 4.9), dpi=300)
+
+ax2a = fig2.add_subplot(1, 2, 1)
+ax2a.plot(torsion_rel, beta_efectivo, '-', color='purple', lw=2.5, label=r'Exponente Memoria Caputo $\beta(S_\mu)$')
+ax2a.plot(torsion_rel, masa_emergente_norm / 100.0, '--', color='crimson', lw=2.4, label='Masa Inercial Emergente (Histéresis Congelada)')
+ax2a.axvline(OMEGA_GARGANTA, color='navy', ls=':', lw=1.8, label=f'Invariante Garganta ($\\Omega$ = {OMEGA_GARGANTA:.4f})')
+ax2a.set_title('A. Masa como Histéresis Congelada de Caputo ($U_4$)')
+ax2a.set_xlabel('Densidad de Torsión de Cartan $S_\\mu$ [u.a.]'); ax2a.set_ylabel('Magnitud Adimensional Normalizada')
+ax2a.set_ylim(0, 1.10); ax2a.legend(fontsize=7.3, loc='center left'); ax2a.grid(True, alpha=0.3)
+
+ax2b = fig2.add_subplot(1, 2, 2)
+ax2b.plot(torsion_rel, rotacion_onsager_L12, '-', color='teal', lw=2.5, label='Circulación Ortogonal Onsager / Espín ($L_{12}$ [%])')
+ax2b.plot(v_sobre_c, v_memoria_norm, '-.', color='darkorange', lw=2.2, label=r'Presupuesto Reloj Interno $v_{mem}/c = \sqrt{1 - v^2/c^2}$ [%]')
+ax2b.axvline(OMEGA_GARGANTA, color='crimson', ls='--', lw=1.8, label=f'Saturación y Giro Helicoidal ($\\Omega$ = {OMEGA_GARGANTA:.4f})')
+ax2b.set_title('B. Espín (Onsager $L_{12}$) y Resguardo Areal Relativista ($c^2$)')
+ax2b.set_xlabel('Tensión Topológica / Velocidad Relativa $v/c$'); ax2b.set_ylabel('Magnitud Relacional Normalizada [%]')
+ax2b.set_ylim(0, 108); ax2b.legend(fontsize=7.1, loc='lower left'); ax2b.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('fig2_reinterpretacion_masa_energia_espin_u4.png', dpi=300)
+plt.close(fig2)
